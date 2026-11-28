@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import dbConnect from "@/src/lib/db";
 import Task from "@/src/models/Task";
 import ExtraLog from "@/src/models/ExtraLog";
+import Config from "@/src/models/Config";
 import { getUserId } from "@/src/lib/auth";
 
 export async function GET() {
@@ -10,30 +11,48 @@ export async function GET() {
     const userId = getUserId();
     if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-    const [completedCount, missedCount, extraCount] = await Promise.all([
+    const now = new Date();
+    const start = new Date(now);
+    start.setHours(0, 0, 0, 0);
+    start.setDate(start.getDate() - 6);
+
+    const [completedCount, missedCount, extraCount, config, taskEvents, extraEvents] = await Promise.all([
       Task.countDocuments({ userId, status: "completed" }),
       Task.countDocuments({ userId, status: "missed" }),
       ExtraLog.countDocuments({ userId }),
+      Config.findOne({ userId }).lean(),
+      Task.find({ userId, $or: [{ completedAt: { $gte: start } }, { missedAt: { $gte: start } }] })
+        .select("completedAt missedAt").lean(),
+      ExtraLog.find({ userId, createdAt: { $gte: start } }).select("createdAt points").lean(),
     ]);
 
-    // For the chart, we'll just mock some daily data for now or try to aggregate
-    const last7Days = Array.from({ length: 7 }, (_, i) => {
-      const d = new Date();
-      d.setDate(d.getDate() - (6 - i));
-      return d.toISOString().split('T')[0];
+    const daily = new Map<string, number>();
+    for (let offset = 0; offset < 7; offset++) {
+      const day = new Date(start);
+      day.setDate(start.getDate() + offset);
+      daily.set(day.toISOString().slice(0, 10), 0);
+    }
+
+    for (const task of taskEvents) {
+      const eventDate = task.completedAt || task.missedAt;
+      if (!eventDate) continue;
+      const key = new Date(eventDate).toISOString().slice(0, 10);
+      if (daily.has(key)) daily.set(key, (daily.get(key) || 0) + (task.completedAt ? 1 : -1));
+    }
+    for (const log of extraEvents) {
+      const key = new Date(log.createdAt).toISOString().slice(0, 10);
+      if (daily.has(key)) daily.set(key, (daily.get(key) || 0) + (Number(log.points) || 0));
+    }
+
+    const currentScore = Number(config?.auraScore || 0);
+    const netChanges = Array.from(daily.values());
+    let runningScore = currentScore - netChanges.reduce((sum, value) => sum + value, 0);
+    const chartData = Array.from(daily.entries()).map(([date, change]) => {
+      runningScore += change;
+      return { date, score: runningScore };
     });
 
-    const chartData = last7Days.map((date, index) => ({
-      date,
-      score: Math.floor(Math.random() * 10) + index * 2,
-    }));
-
-    return NextResponse.json({
-      completedCount,
-      missedCount,
-      extraCount,
-      chartData
-    });
+    return NextResponse.json({ completedCount, missedCount, extraCount, chartData });
   } catch (error) {
     console.error("Fetch stats error:", error);
     return NextResponse.json({ error: "Failed to fetch stats" }, { status: 500 });
