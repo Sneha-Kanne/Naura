@@ -13,36 +13,31 @@ export default function LandingPage() {
   const [error, setError] = useState("");
   const router = useRouter();
 
-  const handleUnlock = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleUnlock = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
     setLoading(true);
     setError("");
 
     if (isNewUser && password !== confirmPassword) {
-      setError("Passwords do not match");
+      setError("Passwords do not match.");
       setLoading(false);
       return;
     }
 
     try {
-      const res = await fetch("/api/auth/unlock", {
+      const response = await fetch("/api/auth/unlock", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          action: isNewUser ? "register" : "login",
-          password
-        }),
+        body: JSON.stringify({ action: isNewUser ? "register" : "login", password }),
       });
-
-      const data = await res.json();
-
-      if (res.ok) {
+      const data = await response.json();
+      if (response.ok) {
         router.push("/dashboard");
       } else {
-        setError(data.error || "Authentication failed");
+        setError(data.error || "Authentication failed.");
       }
-    } catch (err) {
-      setError("Something went wrong. Try again.");
+    } catch {
+      setError("Something went wrong. Please try again.");
     } finally {
       setLoading(false);
     }
@@ -67,10 +62,7 @@ export default function LandingPage() {
           <p className="text-slate-400 text-lg tracking-widest uppercase">Build Your Aura</p>
         </div>
 
-        <motion.div
-          className="glass-card p-8 w-full max-w-md mx-auto space-y-6"
-          whileHover={{ scale: 1.01 }}
-        >
+        <motion.div className="glass-card p-8 w-full max-w-md mx-auto space-y-6" whileHover={{ scale: 1.01 }}>
           <div className="flex justify-center">
             <div className="p-4 rounded-full bg-indigo-500/10 border border-indigo-500/20">
               <Lock className="w-8 h-8 text-indigo-400" />
@@ -82,14 +74,14 @@ export default function LandingPage() {
               <button
                 type="button"
                 onClick={() => { setIsNewUser(false); setError(""); }}
-                className={`flex-1 text-sm font-medium py-2 rounded-md transition-all ${!isNewUser ? 'bg-indigo-500/20 text-indigo-300' : 'text-slate-400 hover:text-slate-300'}`}
+                className={`flex-1 text-sm font-medium py-2 rounded-md transition-all ${!isNewUser ? "bg-indigo-500/20 text-indigo-300" : "text-slate-400 hover:text-slate-300"}`}
               >
                 Returning User
               </button>
               <button
                 type="button"
                 onClick={() => { setIsNewUser(true); setError(""); }}
-                className={`flex-1 text-sm font-medium py-2 rounded-md transition-all ${isNewUser ? 'bg-indigo-500/20 text-indigo-300' : 'text-slate-400 hover:text-slate-300'}`}
+                className={`flex-1 text-sm font-medium py-2 rounded-md transition-all ${isNewUser ? "bg-indigo-500/20 text-indigo-300" : "text-slate-400 hover:text-slate-300"}`}
               >
                 New User
               </button>
@@ -101,31 +93,31 @@ export default function LandingPage() {
                 <input
                   type="password"
                   value={password}
-                  onChange={(e) => setPassword(e.target.value)}
+                  onChange={(event) => setPassword(event.target.value)}
                   placeholder="••••••••"
+                  autoComplete={isNewUser ? "new-password" : "current-password"}
+                  maxLength={128}
                   className="w-full bg-slate-900/50 border border-white/10 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 transition-all"
                   required
                 />
-
-                  </div>
-                )}
               </div>
 
               {isNewUser && (
                 <motion.div
                   initial={{ opacity: 0, height: 0 }}
-                  animate={{ opacity: 1, height: 'auto' }}
-                  exit={{ opacity: 0, height: 0 }}
+                  animate={{ opacity: 1, height: "auto" }}
                   className="space-y-2"
                 >
                   <label className="text-sm font-medium text-slate-400 ml-1">Confirm Password</label>
                   <input
                     type="password"
                     value={confirmPassword}
-                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    onChange={(event) => setConfirmPassword(event.target.value)}
                     placeholder="••••••••"
+                    autoComplete="new-password"
+                    maxLength={128}
                     className="w-full bg-slate-900/50 border border-white/10 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 transition-all"
-                    required={isNewUser}
+                    required
                   />
                 </motion.div>
               )}
@@ -143,7 +135,7 @@ export default function LandingPage() {
               )}
             </button>
 
-            {error && <p className="text-rose-400 text-sm">{error}</p>}
+            {error && <p role="alert" className="text-rose-400 text-sm">{error}</p>}
           </form>
         </motion.div>
       </motion.div>
