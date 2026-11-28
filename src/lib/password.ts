@@ -1,15 +1,8 @@
-import { scryptSync, timingSafeEqual } from "node:crypto";
+import { createHmac, randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
 
 const HASH_PREFIX = "scrypt$";
 const KEY_LENGTH = 64;
 
-/**
- * Naura currently uses a passphrase as the account identifier. A stable,
- * server-peppered scrypt derivation preserves that legacy sign-in model while
- * preventing new passwords from being stored as readable text.
- *
- * Keep PASSWORD_PEPPER stable and private. Changing it invalidates all hashes.
- */
 function getPepper(): string {
   const pepper = process.env.PASSWORD_PEPPER;
   if (!pepper || pepper.length < 32) {
@@ -18,27 +11,31 @@ function getPepper(): string {
   return pepper;
 }
 
-export function hashPassword(password: string): string {
-  const derived = scryptSync(password, getPepper(), KEY_LENGTH);
-  return HASH_PREFIX + derived.toString("hex");
+/** A stable, keyed lookup value lets Naura retain passphrase-based sign-in. */
+export function getPasswordLookup(password: string): string {
+  return createHmac("sha256", getPepper()).update(password, "utf8").digest("hex");
 }
 
-export function isPasswordHash(value: string): boolean {
-  return value.startsWith(HASH_PREFIX);
+/** Each password hash gets a fresh random salt; the pepper remains server-only. */
+export function hashPassword(password: string): string {
+  const salt = randomBytes(16);
+  const derived = scryptSync(password, Buffer.concat([salt, Buffer.from(getPepper())]), KEY_LENGTH);
+  return HASH_PREFIX + salt.toString("hex") + "$" + derived.toString("hex");
 }
 
 export function verifyPassword(password: string, storedValue: string): boolean {
-  if (!isPasswordHash(storedValue)) {
-    // Compatibility for existing accounts; the caller upgrades the value
-    // immediately after a successful legacy login.
+  if (!storedValue.startsWith(HASH_PREFIX)) {
     const candidate = Buffer.from(password);
     const stored = Buffer.from(storedValue);
     return candidate.length === stored.length && timingSafeEqual(candidate, stored);
   }
 
-  const expectedHex = storedValue.slice(HASH_PREFIX.length);
-  if (!/^[a-f0-9]{128}$/i.test(expectedHex)) return false;
-  const expected = Buffer.from(expectedHex, "hex");
-  const actual = scryptSync(password, getPepper(), KEY_LENGTH);
+  const parts = storedValue.split("$");
+  if (parts.length !== 3 || !/^[a-f0-9]{32}$/i.test(parts[1]) || !/^[a-f0-9]{128}$/i.test(parts[2])) {
+    return false;
+  }
+  const salt = Buffer.from(parts[1], "hex");
+  const expected = Buffer.from(parts[2], "hex");
+  const actual = scryptSync(password, Buffer.concat([salt, Buffer.from(getPepper())]), KEY_LENGTH);
   return timingSafeEqual(actual, expected);
 }
