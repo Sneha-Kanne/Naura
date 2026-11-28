@@ -1,10 +1,9 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
-import { Lock, Sparkles, AlertCircle, CheckCircle2 } from "lucide-react";
-import Cookies from "js-cookie";
+import { Lock, Sparkles } from "lucide-react";
 
 export default function LandingPage() {
   const [isNewUser, setIsNewUser] = useState(false);
@@ -12,48 +11,15 @@ export default function LandingPage() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [isPasswordTaken, setIsPasswordTaken] = useState(false);
-  const [checkingPassword, setCheckingPassword] = useState(false);
   const router = useRouter();
-
-  // Live password check for new users
-  useEffect(() => {
-    if (!isNewUser || !password) {
-      setIsPasswordTaken(false);
-      return;
-    }
-
-    const timer = setTimeout(async () => {
-      setCheckingPassword(true);
-      try {
-        const res = await fetch("/api/auth/check", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ password }),
-        });
-        const data = await res.json();
-        setIsPasswordTaken(data.exists);
-      } catch (err) {
-        console.error("Check error:", err);
-      } finally {
-        setCheckingPassword(false);
-      }
-    }, 500);
-
-    return () => clearTimeout(timer);
-  }, [password, isNewUser]);
 
   const handleUnlock = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
     setError("");
 
-    if (isNewUser && (password !== confirmPassword || isPasswordTaken)) {
-      if (isPasswordTaken) {
-        setError("Password already taken. Please choose another.");
-      } else {
-        setError("Passwords do not match");
-      }
+    if (isNewUser && password !== confirmPassword) {
+      setError("Passwords do not match");
       setLoading(false);
       return;
     }
@@ -140,21 +106,7 @@ export default function LandingPage() {
                   className="w-full bg-slate-900/50 border border-white/10 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 transition-all"
                   required
                 />
-                {isNewUser && password && (
-                  <div className="mt-1 flex items-center gap-2 px-1">
-                    {checkingPassword ? (
-                      <div className="w-3 h-3 border-2 border-indigo-500/30 border-t-indigo-500 rounded-full animate-spin" />
-                    ) : isPasswordTaken ? (
-                      <>
-                        <AlertCircle className="w-3 h-3 text-rose-500" />
-                        <span className="text-[10px] text-rose-500 font-medium">Password taken</span>
-                      </>
-                    ) : (
-                      <>
-                        <CheckCircle2 className="w-3 h-3 text-emerald-500" />
-                        <span className="text-[10px] text-emerald-500 font-medium">Password available</span>
-                      </>
-                    )}
+
                   </div>
                 )}
               </div>
