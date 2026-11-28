@@ -3,7 +3,7 @@ import dbConnect from "@/src/lib/db";
 import User from "@/src/models/User";
 import jwt from "jsonwebtoken";
 import { getJwtSecret } from "@/src/lib/auth";
-import { hashPassword, verifyPassword } from "@/src/lib/password";
+import { getPasswordLookup, hashPassword, verifyPassword } from "@/src/lib/password";
 
 export async function POST(request: Request) {
   try {
@@ -23,41 +23,34 @@ export async function POST(request: Request) {
 
     const secret = getJwtSecret();
     await dbConnect();
-
+    const passwordLookup = getPasswordLookup(password);
     let user;
-    const passwordHash = hashPassword(password);
 
     if (action === "register") {
       const existingUser = await User.findOne({
-        $or: [{ password: passwordHash }, { password }]
+        $or: [{ passwordLookup }, { password }]
       });
       if (existingUser) {
         return NextResponse.json({ error: "That passphrase is already associated with an account. Please sign in instead." }, { status: 409 });
       }
-      user = await User.create({ password: passwordHash });
+      user = await User.create({ password: hashPassword(password), passwordLookup });
     } else {
-      user = await User.findOne({ password: passwordHash });
+      user = await User.findOne({ passwordLookup }).select("+passwordLookup");
       if (!user) {
-        // One-time migration path for accounts created before password hashing.
+        // Upgrade legacy plaintext accounts after a successful sign-in.
         const legacyUser = await User.findOne({ password });
         if (legacyUser && verifyPassword(password, legacyUser.password)) {
-          legacyUser.password = passwordHash;
+          legacyUser.password = hashPassword(password);
+          legacyUser.passwordLookup = passwordLookup;
           await legacyUser.save();
           user = legacyUser;
         }
       }
 
-      if (!user) {
-        return NextResponse.json({ error: "Invalid password." }, { status: 401 });
-      }
+      if (!user) return NextResponse.json({ error: "Invalid password." }, { status: 401 });
     }
 
-    const token = jwt.sign(
-      { userId: user._id.toString() },
-      secret,
-      { expiresIn: "7d" }
-    );
-
+    const token = jwt.sign({ userId: user._id.toString() }, secret, { expiresIn: "7d" });
     const response = NextResponse.json({ success: true });
     response.cookies.set("naura_auth", token, {
       httpOnly: true,
