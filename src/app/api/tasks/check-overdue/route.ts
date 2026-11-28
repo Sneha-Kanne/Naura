@@ -10,30 +10,16 @@ export async function POST() {
     const userId = getUserId();
     if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-    // Find pending tasks where dueDate is in the past
     const now = new Date();
-    const overdueTasks = await Task.find({
-      userId,
-      status: "pending",
-      dueDate: { $lt: now }
-    });
-
-    if (overdueTasks.length === 0) {
-      return NextResponse.json({ updatedCount: 0 });
-    }
-
-    const ids = overdueTasks.map((t: any) => t._id);
-
-    // Update them to missed
-    await Task.updateMany(
-      { _id: { $in: ids }, userId },
-      { $set: { status: "missed" } }
+    const result = await Task.updateMany(
+      { userId, status: "pending", dueDate: { $lt: now } },
+      { $set: { status: "missed", missedAt: now } }
     );
 
-    // Update score: -1 for each missed task
-    await updateAuraScore(userId, -overdueTasks.length);
-
-    return NextResponse.json({ updatedCount: overdueTasks.length });
+    if (result.modifiedCount > 0) {
+      await updateAuraScore(userId, -result.modifiedCount);
+    }
+    return NextResponse.json({ updatedCount: result.modifiedCount });
   } catch (error) {
     console.error("Overdue check error:", error);
     return NextResponse.json({ error: "Failed to check overdue tasks" }, { status: 500 });
