@@ -92,7 +92,7 @@ Selected once per request by whether `MONGODB_URI` is a non-empty string.
 
 ## API reference
 
-Unless noted, routes require a valid `naura_auth` cookie. All bodies are JSON; malformed JSON → `400`. Unexpected server errors → `500`. Routes are `force-dynamic` (never prerendered). `POST` creation returns `201`.
+Unless noted, routes require a valid `naura_auth` cookie. All bodies are JSON; malformed JSON → `400`. Unexpected server errors → `500`. Routes are `force-dynamic` (never prerendered). `POST /api/tasks` and `POST /api/extra-work` return `201` on creation.
 
 | Method | Route | Body | Success |
 | --- | --- | --- | --- |
