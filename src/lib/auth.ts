@@ -6,10 +6,11 @@ import { getJwtSecretString } from "@/src/lib/jwtSecret";
  * Verify the `naura_auth` cookie and return the authenticated user id.
  * Returns `null` when the cookie is missing, invalid, or expired.
  */
-export function getUserId(): string | null {
+export async function getUserId(): Promise<string | null> {
     let token: string | undefined;
     try {
-        token = cookies().get("naura_auth")?.value;
+        const cookieStore = await cookies();
+        token = cookieStore.get("naura_auth")?.value;
     } catch {
         return null;
     }

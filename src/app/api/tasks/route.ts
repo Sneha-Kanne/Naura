@@ -7,7 +7,7 @@ const MAX_DESCRIPTION_LENGTH = 5000;
 
 export async function GET() {
   try {
-    const userId = getUserId();
+    const userId = await getUserId();
     if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
     const tasks = await listTasks(userId);
@@ -20,7 +20,7 @@ export async function GET() {
 
 export async function POST(request: Request) {
   try {
-    const userId = getUserId();
+    const userId = await getUserId();
     if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
     let body: unknown;

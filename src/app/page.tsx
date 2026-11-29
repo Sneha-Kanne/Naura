@@ -18,6 +18,7 @@ export default function LandingPage() {
   // Live password check for new users
   useEffect(() => {
     if (!isNewUser || !password) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setIsPasswordTaken(false);
       return;
     }

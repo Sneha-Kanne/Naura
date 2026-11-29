@@ -5,6 +5,12 @@ import ExtraLog from "@/src/models/ExtraLog";
 import { readCollection, writeCollection, genId, nowIso } from "@/src/lib/localStore";
 import { verifyPassword, hashPassword, isHashed } from "@/src/lib/passwords";
 
+// Mongoose's TypeScript types shifted between minor versions; cast models to `any`
+// to keep the data-access code stable across mongoose upgrades.
+const UserAny = User as any;
+const TaskAny = Task as any;
+const ExtraLogAny = ExtraLog as any;
+
 /**
  * Data access layer.
  *
@@ -82,7 +88,7 @@ function mapUser(doc: any): UserRecord {
 export async function listUsers(): Promise<UserRecord[]> {
   if (mongoEnabled()) {
     await dbConnect();
-    const docs = await User.find({}).lean();
+    const docs = await UserAny.find({}).lean();
     return docs.map(mapUser);
   }
   return readCollection("users").map(mapUser);
@@ -91,7 +97,7 @@ export async function listUsers(): Promise<UserRecord[]> {
 export async function createUser(passwordHash: string): Promise<UserRecord> {
   if (mongoEnabled()) {
     await dbConnect();
-    const doc = await User.create({ password: passwordHash });
+    const doc = await UserAny.create({ password: passwordHash });
     return mapUser(doc.toObject ? doc.toObject() : doc);
   }
   const user: UserRecord = { _id: genId(), password: passwordHash, createdAt: nowIso() };
@@ -104,7 +110,7 @@ export async function createUser(passwordHash: string): Promise<UserRecord> {
 export async function updateUserPassword(userId: string, passwordHash: string): Promise<void> {
   if (mongoEnabled()) {
     await dbConnect();
-    await User.updateOne({ _id: userId }, { $set: { password: passwordHash } });
+    await UserAny.updateOne({ _id: userId }, { $set: { password: passwordHash } });
     return;
   }
   const users = readCollection("users");
@@ -164,7 +170,7 @@ function mapTask(doc: any): TaskRecord {
 export async function listTasks(userId: string): Promise<TaskRecord[]> {
   if (mongoEnabled()) {
     await dbConnect();
-    const docs = await Task.find({ userId }).sort({ createdAt: -1 }).lean();
+    const docs = await TaskAny.find({ userId }).sort({ createdAt: -1 }).lean();
     return docs.map(mapTask);
   }
   const tasks = readCollection("tasks").map(mapTask).filter((t) => t.userId === userId);
@@ -181,7 +187,7 @@ export async function createTask(input: {
   const createdAt = nowIso();
   if (mongoEnabled()) {
     await dbConnect();
-    const doc = await Task.create({
+    const doc = await TaskAny.create({
       userId: input.userId,
       title: input.title,
       description: input.description,
@@ -213,7 +219,7 @@ export async function findTask(userId: string, id: string): Promise<TaskRecord |
   if (mongoEnabled()) {
     await dbConnect();
     try {
-      const doc = await Task.findOne({ _id: id, userId }).lean();
+      const doc = await TaskAny.findOne({ _id: id, userId }).lean();
       return doc ? mapTask(doc) : null;
     } catch {
       return null; // e.g. malformed ObjectId
@@ -240,7 +246,7 @@ export async function updateTaskStatus(
   if (mongoEnabled()) {
     await dbConnect();
     try {
-      const doc = await Task.findOneAndUpdate(
+      const doc = await TaskAny.findOneAndUpdate(
         { _id: id, userId },
         { $set: { status, ...timestamps } },
         { new: true }
@@ -265,14 +271,14 @@ export async function markOverdueMissed(userId: string, now: Date = new Date()):
 
   if (mongoEnabled()) {
     await dbConnect();
-    const overdue = await Task.find({
+    const overdue = await TaskAny.find({
       userId,
       status: "pending",
       dueDate: { $lt: now },
     }).lean();
     if (overdue.length === 0) return 0;
     const ids = overdue.map((t: any) => t._id);
-    await Task.updateMany(
+    await TaskAny.updateMany(
       { _id: { $in: ids }, userId },
       { $set: { status: "missed", missedAt, completedAt: null } }
     );
@@ -301,7 +307,7 @@ export async function markOverdueMissed(userId: string, now: Date = new Date()):
 export async function countByStatus(userId: string, status: TaskStatus): Promise<number> {
   if (mongoEnabled()) {
     await dbConnect();
-    return Task.countDocuments({ userId, status });
+    return TaskAny.countDocuments({ userId, status });
   }
   return readCollection("tasks").filter((t) => idOf(t.userId) === userId && t.status === status).length;
 }
@@ -329,7 +335,7 @@ export async function createExtraLog(input: {
   const points = typeof input.points === "number" && isFinite(input.points) ? input.points : 1;
   if (mongoEnabled()) {
     await dbConnect();
-    const doc = await ExtraLog.create({
+    const doc = await ExtraLogAny.create({
       userId: input.userId,
       description: input.description,
       points,
@@ -347,7 +353,7 @@ export async function createExtraLog(input: {
 export async function listExtraLogs(userId: string): Promise<ExtraLogRecord[]> {
   if (mongoEnabled()) {
     await dbConnect();
-    const docs = await ExtraLog.find({ userId }).sort({ createdAt: -1 }).lean();
+    const docs = await ExtraLogAny.find({ userId }).sort({ createdAt: -1 }).lean();
     return docs.map(mapExtra);
   }
   const logs = readCollection("extraLogs").map(mapExtra).filter((l) => l.userId === userId);
@@ -358,7 +364,7 @@ export async function listExtraLogs(userId: string): Promise<ExtraLogRecord[]> {
 export async function countExtraLogs(userId: string): Promise<number> {
   if (mongoEnabled()) {
     await dbConnect();
-    return ExtraLog.countDocuments({ userId });
+    return ExtraLogAny.countDocuments({ userId });
   }
   return readCollection("extraLogs").filter((l) => idOf(l.userId) === userId).length;
 }

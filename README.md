@@ -33,7 +33,7 @@ The score is **computed from the underlying data on each read**, not stored in a
 
 ## Tech stack
 
-- **Frontend:** Next.js 14 (App Router), React 18, Tailwind CSS v4, framer-motion, recharts, react-confetti, lucide-react
+- **Frontend:** Next.js 16 (App Router), React 19, Tailwind CSS v4, framer-motion, recharts, canvas-confetti, lucide-react
 - **Backend:** Next.js Route Handlers (Node runtime)
 - **Database:** **MongoDB (mongoose)** _or_ **local JSON file storage** (see below)
 - **Auth:** JWT, HTTP-only cookie, salted scrypt password hashing (no third-party auth service)
@@ -140,7 +140,7 @@ npm run start               # http://localhost:3000
 
 ```bash
 npm run typecheck   # tsc --noEmit
-npm run lint        # next lint  (eslint-config-next + eslint 8)
+npm run lint        # eslint .  (eslint-config-next + eslint 9)
 npm run build       # next build
 ```
 

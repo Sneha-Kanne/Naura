@@ -4,7 +4,7 @@ import { getStats } from "@/src/lib/store";
 
 export async function GET() {
   try {
-    const userId = getUserId();
+    const userId = await getUserId();
     if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
     const stats = await getStats(userId);

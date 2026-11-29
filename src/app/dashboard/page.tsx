@@ -25,8 +25,7 @@ import {
   ResponsiveContainer,
   Cell
 } from "recharts";
-import Confetti from "react-confetti";
-import { useWindowSize } from "react-use";
+import confetti from "canvas-confetti";
 import { cn } from "@/src/lib/utils";
 
 interface Task {
@@ -50,9 +49,8 @@ export default function Dashboard() {
   const [score, setScore] = useState(0);
   const [stats, setStats] = useState<Stats | null>(null);
   const [loading, setLoading] = useState(true);
-  const [showConfetti, setShowConfetti] = useState(false);
+  // (confetti is fired imperatively via canvas-confetti)
   const [notifActive, setNotifActive] = useState(false);
-  const { width, height } = useWindowSize();
   const router = useRouter();
 
   // Form states
@@ -84,6 +82,7 @@ export default function Dashboard() {
   };
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchData();
   }, []);
 
@@ -134,8 +133,7 @@ export default function Dashboard() {
     });
 
     if (res.ok) {
-      setShowConfetti(true);
-      setTimeout(() => setShowConfetti(false), 3000);
+      confetti({ particleCount: 200, gravity: 0.2 });
       fetchData();
     }
   };
@@ -155,8 +153,7 @@ export default function Dashboard() {
     });
     if (res.ok) {
       setExtraWork("");
-      setShowConfetti(true);
-      setTimeout(() => setShowConfetti(false), 3000);
+      confetti({ particleCount: 200, gravity: 0.2 });
       fetchData();
     }
   };
@@ -182,7 +179,6 @@ export default function Dashboard() {
 
   return (
     <div className="min-h-screen pb-20">
-      {showConfetti && <Confetti width={width} height={height} recycle={false} numberOfPieces={200} gravity={0.2} />}
       
       {/* Header */}
       <header className="sticky top-0 z-50 backdrop-blur-md border-b border-white/10 px-6 py-4 flex items-center justify-between">

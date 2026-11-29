@@ -4,7 +4,7 @@ import { markOverdueMissed } from "@/src/lib/store";
 
 export async function POST() {
   try {
-    const userId = getUserId();
+    const userId = await getUserId();
     if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
     // Pending tasks past their dueDate become "missed".

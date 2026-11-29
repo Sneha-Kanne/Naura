@@ -12,7 +12,7 @@ const PUBLIC_PATHS = new Set([
   "/api/auth/logout", // always allow clearing the cookie
 ]);
 
-export async function middleware(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const authCookie = request.cookies.get("naura_auth");
   const { pathname } = request.nextUrl;
 
