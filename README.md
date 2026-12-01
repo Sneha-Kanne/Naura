@@ -63,6 +63,8 @@ Generate a secret:
 node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
 ```
 
+The checked-in `.env.example` contains a placeholder MongoDB URI for readability. If you copy it unchanged, `MONGODB_URI` is non-empty and the app will try MongoDB instead of local JSON storage. For local file mode, remove the line or set `MONGODB_URI=""`; for MongoDB mode, replace it with a real connection string.
+
 `.env` is `.gitignore`d and is never committed. `.env.example` contains placeholders only.
 
 ---
