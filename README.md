@@ -85,7 +85,7 @@ Selected once per request by whether `MONGODB_URI` is a non-empty string.
 - **Password storage:** new accounts store a salted **scrypt** hash `scrypt$<saltHex>$<keyHex>` (Node `crypto`, 16-byte salt, 64-byte key). Plaintext is never stored. Verification is constant-time. **Legacy plaintext records** (created before hashing existed) still verify and are **re-hashed in place on next successful login**.
 - On success the server sets **`naura_auth`**: HTTP-only JWT (HS256, `{ userId }`, `expiresIn: 7d`, `maxAge` 1 week, `path=/`, `sameSite=lax`, `secure` when `NODE_ENV=production`).
 - **`POST /api/auth/logout`** clears the cookie; it is callable regardless of current cookie validity.
-- **Middleware** (`src/middleware.ts`, matcher `/dashboard/:path*` + `/api/:path*`): verifies the JWT. Unauthenticated `/dashboard/*` → redirect `/`; unauthenticated `/api/*` → `401`. **Public (no auth):** `/`, `/locked`, `/api/auth/unlock`, `/api/auth/check`, `/api/auth/logout`.
+- **Request proxy** (`src/proxy.ts`, matcher `/dashboard/:path*` + `/api/:path*`): verifies the JWT. Unauthenticated `/dashboard/*` → redirect `/`; unauthenticated `/api/*` → `401`. **Public (no auth):** `/`, `/locked`, `/api/auth/unlock`, `/api/auth/check`, `/api/auth/logout`.
 - Every protected route **also** re-verifies the JWT itself (`getUserId()`), checks auth **before** touching the database, and scopes queries by `userId`. A missing/invalid token → `401`.
 
 ---
