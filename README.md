@@ -42,7 +42,7 @@ The score is **computed from the underlying data on each read**, not stored in a
 
 ## Requirements
 
-- Node.js (see `package.json`); install with `npm install`
+- Node.js 20.19+ (20.x), 22.13+ (22.x), or 24+; install with `npm install`
 - Either **MongoDB** (set `MONGODB_URI`) **or** nothing (local file storage is used)
 
 ---
@@ -53,9 +53,9 @@ Copy `.env.example` to `.env`. Nothing here has a hardcoded/insecure fallback.
 
 | Variable | Required | Description |
 | --- | --- | --- |
-| `JWT_SECRET` | **Yes** | Non-empty string used to sign and verify the `naura_auth` cookie. The app throws if it is unset. |
+| `JWT_SECRET` | **Yes** | Non-empty string required for JWT signing and verification. The secret helper throws if it is unset; there is no fallback. |
 | `MONGODB_URI` | No | MongoDB connection string. **If unset, local JSON file storage is used.** |
-| `NAURA_DATA_DIR` | No | Directory for local file storage when `MONGODB_URI` is unset. Default: `<project>/data`. |
+| `NAURA_DATA_DIR` | No | Directory for local file storage when `MONGODB_URI` is unset. Default: `./data` relative to the process working directory (normally the project root). |
 
 Generate a secret:
 
@@ -73,7 +73,7 @@ Selected once per request by whether `MONGODB_URI` is a non-empty string.
 
 **MongoDB mode** (`MONGODB_URI` set): mongoose models `User`, `Task`, `ExtraLog` (`src/models/`). A single cached connection is reused. (`_id` is a Mongo `ObjectId`; the app works with its string form.)
 
-**Local file mode** (`MONGODB_URI` unset): each collection is a JSON array at `<DATA_DIR>/<collection>.json` — `users.json`, `tasks.json`, `extraLogs.json`. Files are created if missing; reads tolerate empty/corrupt files; writes are **atomic** (write temp + rename); ids are `crypto.randomUUID()`. The project ships empty `data/*.json`. Local mode is fully functional and needs no database.
+**Local file mode** (`MONGODB_URI` unset): each collection is a JSON array at `<DATA_DIR>/<collection>.json` — `users.json`, `tasks.json`, `extraLogs.json`. Missing files are treated as empty and created on first write; reads tolerate empty/corrupt files; writes are **atomic** (write temp + rename); ids are `crypto.randomUUID()`. The project ships empty `data/*.json`. Local mode is fully functional and needs no database.
 
 ---
 
@@ -82,7 +82,7 @@ Selected once per request by whether `MONGODB_URI` is a non-empty string.
 - **No username/email.** A user's **password is their account**. There is no separate login name.
 - `POST /api/auth/unlock` with `{ action: "register", password }` creates a user; with `{ action: "login", password }` (or any other `action`) it logs in. Registering an already-taken password → `400`; logging in with an unknown password → `401`. `password` is required, must be a string, ≤ 200 chars.
 - `POST /api/auth/check` `{ password }` → `{ exists }`. `exists=true` means that exact password already belongs to an account. (Because password = identity, this confirms a password is registered; it does not reveal anything else.)
-- **Password storage:** new accounts store a salted **scrypt** hash `scrypt$<saltHex>$<keyHex>` (Node `crypto`, 16-byte salt, 64-byte key). Plaintext is never stored. Verification is constant-time. **Legacy plaintext records** (created before hashing existed) still verify and are **re-hashed in place on next successful login**.
+- **Password storage:** new accounts store a salted **scrypt** hash `scrypt$<saltHex>$<keyHex>` (Node `crypto`, 16-byte salt, 64-byte key). Plaintext is never stored for new accounts. Verification is constant-time. **Legacy plaintext records** (created before hashing existed) still verify; the app attempts to re-hash them in place after a successful login, but a re-hash storage failure does not block that login.
 - On success the server sets **`naura_auth`**: HTTP-only JWT (HS256, `{ userId }`, `expiresIn: 7d`, `maxAge` 1 week, `path=/`, `sameSite=lax`, `secure` when `NODE_ENV=production`).
 - **`POST /api/auth/logout`** clears the cookie; it is callable regardless of current cookie validity.
 - **Request proxy** (`src/proxy.ts`, matcher `/dashboard/:path*` + `/api/:path*`): verifies the JWT. Unauthenticated `/dashboard/*` → redirect `/`; unauthenticated `/api/*` → `401`. **Public (no auth):** `/`, `/locked`, `/api/auth/unlock`, `/api/auth/check`, `/api/auth/logout`.
@@ -136,7 +136,9 @@ npm run build
 npm run start               # http://localhost:3000
 ```
 
-## Quality checks (all verified passing)
+## Quality checks
+
+The repository does not define a test script in `package.json`.
 
 ```bash
 npm run typecheck   # tsc --noEmit
