@@ -27,7 +27,7 @@ auraScore = (number of `completed` tasks)
 
 The score is **computed from the underlying data on each read**, not stored in a separate counter, so it cannot drift. `POST /api/extra-work` always writes `points = 1`, and `points` cannot be set by the client. (`points` is summed to support any legacy logs that already contain a value.)
 
-`GET /api/stats.chartData` is a 7-day series `{ date, score }` where `score` is the cumulative aura at end of each local day, reconstructed from real `completedAt` / `missedAt` / `createdAt` timestamps and extra-work entries; `chartData[6].score` equals the current `auraScore`. `date` is local `YYYY-MM-DD`. The 7-day window and day boundaries are computed in local time and are DST-safe. Data recorded before this instrumentation existed (without per-event timestamps) is placed on the best-available day and counted in the current total.
+`GET /api/stats` returns `chartData`, a 7-day series of `{ date, score }` entries where `score` is the cumulative aura at the end of each local day, reconstructed from real `completedAt` / `missedAt` / `createdAt` timestamps and extra-work entries; `chartData[6].score` equals the current `auraScore`. `date` is local `YYYY-MM-DD`. The 7-day window and day boundaries are computed in local time and are DST-safe. Data recorded before this instrumentation existed (without per-event timestamps) is placed on the best-available day and counted in the current total.
 
 ---
 
